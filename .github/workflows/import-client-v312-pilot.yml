@@ -1,0 +1,32 @@
+name: Publish signed Client 3.1.2 pilot APK
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-client-v312-pilot.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish-pilot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import and verify signed build artifact
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 2 'https://sdmntprjapaneast.oaiusercontent.com/files/00000000-a414-8209-8f65-8c85bbf09afe/raw?se=2026-12-09T00%3A22%3A21Z&sp=r&sv=2026-06-06&sr=b&scid=ec090454-5f7c-5249-be56-dfa21927ff71&skoid=9063adf3-a524-4acf-b70a-8731b33f2f50&sktid=a48cca56-e6da-484e-a814-9c849652bcb3&skt=2026-12-08T23%3A46%3A26Z&ske=2026-12-09T23%3A46%3A26Z&sks=b&skv=2026-06-06&sig=/%2Bk0QVCOxtX%2BGmDQYxosx6ePlo868mNkdmb0sonaUEY%3D' -o /tmp/pilot.zip
+          echo 'c996cf3bdf298f2a1e494a7c7af0d26319a0956ee28be265f08897480de9b170  /tmp/pilot.zip' | sha256sum -c -
+          unzip -p /tmp/pilot.zip app-release.apk > /tmp/pilot.apk
+          echo 'bd763a5c6b5e6bb7b15b723a35f61caa457c5cb769bac1a9169d687b29b97359  /tmp/pilot.apk' | sha256sum -c -
+          mkdir -p client-app-download
+          cp /tmp/pilot.apk client-app-download/TechGeekPH-Client-v3.1.2.apk
+      - name: Publish versioned APK only (no global update)
+        run: |
+          set -euo pipefail
+          git config user.name 'TechGeekPH Build Bot'
+          git config user.email '137922253+TechGeek-PH@users.noreply.github.com'
+          git add client-app-download/TechGeekPH-Client-v3.1.2.apk
+          if ! git diff --cached --quiet; then
+            git commit -m 'Publish signed Client v3.1.2 pilot APK only'
+            git push origin HEAD:main
+          fi
